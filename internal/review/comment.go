@@ -64,3 +64,36 @@ func (a Asking) Commenting(lines []origin.Line) (Target, string) {
 	t.Edit = newest
 	return t, ""
 }
+
+// ReviewCommenting returns who a review comment on lines goes to under --review. The comment
+// is for the author of the changes, not for a session, so lines without an origin and lines
+// from several sessions can take it. The target names a session when Commenting finds one
+// and is empty otherwise. The lines must still include a changed line of the current file, at
+// most MaxCommentLines of them from the first to the last.
+func (a Asking) ReviewCommenting(lines []origin.Line) (Target, string) {
+	if t, why := a.Commenting(lines); why == "" {
+		return t, ""
+	}
+	changed := false
+	first, last := 0, 0
+	for _, l := range lines {
+		if l.New > 0 {
+			if first == 0 {
+				first = l.New
+			}
+			last = l.New
+		}
+		if l.Old == 0 || l.New == 0 {
+			changed = true
+		}
+	}
+	switch {
+	case !changed:
+		return Target{}, "The selection has no changed lines"
+	case first == 0:
+		return Target{}, "Deleted lines alone cannot take a comment"
+	case last-first+1 > MaxCommentLines:
+		return Target{}, "A comment covers at most " + strconv.Itoa(MaxCommentLines) + " lines"
+	}
+	return Target{}, ""
+}
