@@ -155,6 +155,24 @@ func TestCommentRefusals(t *testing.T) {
 	}
 }
 
+func TestReviewCommentNeedsNoOrigin(t *testing.T) {
+	// Under --review a comment goes to the author of the changes, so lines without an origin
+	// and lines of several sessions take one. Deleted lines alone still cannot.
+	for _, tc := range []struct {
+		keys, want string
+	}{
+		{"16jc", "╭─ REVIEW"},
+		{"4jV8jc", "╭─ REVIEW"},
+		{"3jc", "Deleted lines alone cannot take a comment"},
+	} {
+		m := askScreen(askFiles(), Saved{Review: true}, &fakeAsk{answer: answer})
+		typeKeys(m, tc.keys)
+		if s := screen(t, m); !strings.Contains(s, tc.want) {
+			t.Errorf("%q: the screen\n%s\nhas no %q", tc.keys, s, tc.want)
+		}
+	}
+}
+
 func TestCommentBox(t *testing.T) {
 	// The card of a comment comes under the last line of its range, in the unified and the
 	// split view: who it goes to and where its lines are, with a pending chip and the key that

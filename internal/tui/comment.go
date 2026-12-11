@@ -164,8 +164,12 @@ func (m *model) commentTarget() (*commentInput, string) {
 	for _, k := range m.commentedLines(in.file, in.lines) {
 		lines = append(lines, m.lines[k])
 	}
+	commenting := m.whom.Commenting
+	if m.reviewing {
+		commenting = m.whom.ReviewCommenting // a review comment needs no session
+	}
 	var why string
-	if in.target, why = m.whom.Commenting(lines); why != "" {
+	if in.target, why = commenting(lines); why != "" {
 		return nil, why
 	}
 	for _, k := range in.lines {
